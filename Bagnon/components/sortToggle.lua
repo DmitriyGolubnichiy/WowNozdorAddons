@@ -1,0 +1,131 @@
+--[[
+	Made by PetrolPrince
+	sortToggle.lua
+		A sort button widget for bags and bank
+--]]
+
+local Bagnon = LibStub('AceAddon-3.0'):GetAddon('Bagnon')
+local L = LibStub('AceLocale-3.0'):GetLocale('Bagnon')
+local SortToggle = Bagnon.Classy:New('Button')
+Bagnon.SortToggle = SortToggle
+
+local SIZE = 20
+local NORMAL_TEXTURE_SIZE = 64 * (SIZE / 36)
+
+--[[ Constructor ]]--
+
+function SortToggle:New(frameID, parent)
+	local b = self:Bind(CreateFrame('Button', nil, parent))
+	b:SetWidth(SIZE)
+	b:SetHeight(SIZE)
+	b:RegisterForClicks('anyUp')
+
+	local nt = b:CreateTexture()
+	nt:SetTexture([[Interface\Buttons\UI-Quickslot2]])
+	nt:SetWidth(NORMAL_TEXTURE_SIZE)
+	nt:SetHeight(NORMAL_TEXTURE_SIZE)
+	nt:SetPoint('CENTER', 0, -1)
+	b:SetNormalTexture(nt)
+
+	local pt = b:CreateTexture()
+	pt:SetTexture([[Interface\Buttons\UI-Quickslot-Depress]])
+	pt:SetAllPoints(b)
+	b:SetPushedTexture(pt)
+
+	local ht = b:CreateTexture()
+	ht:SetTexture([[Interface\Buttons\ButtonHilight-Square]])
+	ht:SetAllPoints(b)
+	b:SetHighlightTexture(ht)
+
+	local icon = b:CreateTexture()
+	icon:SetAllPoints(b)
+	icon:SetTexture([[Interface\AddOns\Bagnon\icons\sort_arrows]])
+
+	b:SetScript('OnClick', b.OnClick)
+	b:SetScript('OnEnter', b.OnEnter)
+	b:SetScript('OnLeave', b.OnLeave)
+	b:SetScript('OnShow', b.OnShow)
+	b:SetScript('OnHide', b.OnHide)
+
+	b:SetFrameID(frameID)
+
+	return b
+end
+
+--[[ Frame Events ]]--
+
+function SortToggle:OnShow()
+	self:Update()
+end
+
+function SortToggle:OnHide()
+	if GameTooltip:IsOwned(self) then
+		GameTooltip:Hide()
+	end
+end
+
+function SortToggle:OnClick()
+	local isBank = self:IsBankFrame()
+	if Bagnon.Sorter and Bagnon.Sorter.Start then
+		Bagnon.Sorter:Start(isBank)
+	else
+		DEFAULT_CHAT_FRAME:AddMessage(('Bagnon Sort: dry run (%s)'):format(isBank and 'bank' or 'bags'))
+	end
+end
+
+function SortToggle:OnEnter()
+	if self:GetRight() > (GetScreenWidth() / 2) then
+		GameTooltip:SetOwner(self, 'ANCHOR_LEFT')
+	else
+		GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+	end
+	self:UpdateTooltip()
+end
+
+function SortToggle:OnLeave()
+	if GameTooltip:IsOwned(self) then
+		GameTooltip:Hide()
+	end
+end
+
+--[[ Update Methods ]]--
+
+function SortToggle:Update()
+	if not self:IsVisible() then return end
+	if InCombatLockdown() then
+		self:Disable()
+	else
+		self:Enable()
+	end
+end
+
+function SortToggle:UpdateTooltip()
+	if not GameTooltip:IsOwned(self) then return end
+	local text = self:IsBankFrame() and (L.TipSortBank or 'Sort Bank') or (L.TipSortBags or 'Sort Bags')
+	text = tostring(text or '')
+	if text == '' then
+		text = 'Sort'
+	end
+	GameTooltip:SetText(text)
+end
+
+--[[ Properties ]]--
+
+function SortToggle:SetFrameID(frameID)
+	if self.frameID ~= frameID then
+		self.frameID = frameID
+		self:Update()
+	end
+end
+
+function SortToggle:GetFrameID()
+	return self.frameID
+end
+
+function SortToggle:IsBankFrame()
+	local frame = self:GetParent()
+	if frame and frame.IsBank then
+		return frame:IsBank()
+	end
+	return self.frameID == 'bank'
+end
